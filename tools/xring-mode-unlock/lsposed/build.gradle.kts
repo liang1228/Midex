@@ -1,11 +1,11 @@
 plugins { id("com.android.application") }
 
 android {
-    namespace = "com.extbridge.refreshunlock"
+    namespace = "com.midex.refreshunlock"
     compileSdk = 37
     buildToolsVersion = "36.1.0"
     defaultConfig {
-        applicationId = "com.extbridge.refreshunlock"
+        applicationId = "com.midex.refreshunlock"
         minSdk = 33
         targetSdk = 36
         versionCode = 4

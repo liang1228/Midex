@@ -1,5 +1,5 @@
 <resources>
-    <string-array name="extbridge_xposed_scope">
+    <string-array name="midex_xposed_scope">
         <item>android</item>
         <item>com.android.systemui</item>
     </string-array>

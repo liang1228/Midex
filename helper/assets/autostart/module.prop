@@ -1,6 +1,6 @@
-id=extbridge_autostart
-name=ExtBridge Plug and Play
-version=4.7.0
-versionCode=14
-author=ExtBridge
-description=Event-driven external desktop startup. No helper foreground service or periodic polling while unplugged.
+id=midex_autostart
+name=Midex Plug and Play
+version=0.0.1
+versionCode=28
+author=Midex
+description=Event-driven external desktop startup for Midex. No helper foreground service or periodic polling while unplugged.

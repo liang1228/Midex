@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!-- InternalDisplayPower.loadDisplayControl only executes inside privileged app_process/system_server. -->
+    <issue id="BlockedPrivateApi">
+        <ignore regexp="InternalDisplayPower\.java$" />
+    </issue>
+</lint>

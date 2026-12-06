@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.extbridge.refreshunlock"
+    package="com.midex.refreshunlock"
     android:versionCode="4" android:versionName="0.4.0">
-    <application android:label="ExtBridge 显示与窗口扩展" android:allowBackup="false"
+    <application android:label="Midex 显示与窗口扩展" android:allowBackup="false"
         android:hasCode="true">
         <meta-data android:name="xposedmodule" android:value="true" />
         <meta-data android:name="xposedminversion" android:value="93" />

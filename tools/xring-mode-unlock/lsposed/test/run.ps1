@@ -7,8 +7,8 @@ $project = (Resolve-Path (Join-Path $module '..\..\..\..')).Path
 $out = Join-Path $project 'outputs\touch-mode-guard-20261118\offline'
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 & "$JavaHome\bin\javac.exe" --release 8 -encoding UTF-8 -d $out `
-    "$module\shared\com\extbridge\refreshunlock\ModeOverrideGuard.java" `
-    "$PSScriptRoot\com\extbridge\refreshunlock\ModeOverrideGuardTest.java"
+    "$module\shared\com\midex\refreshunlock\ModeOverrideGuard.java" `
+    "$PSScriptRoot\com\midex\refreshunlock\ModeOverrideGuardTest.java"
 if ($LASTEXITCODE) { throw 'Mode guard test compilation failed' }
-& "$JavaHome\bin\java.exe" -cp $out com.extbridge.refreshunlock.ModeOverrideGuardTest
+& "$JavaHome\bin\java.exe" -cp $out com.midex.refreshunlock.ModeOverrideGuardTest
 if ($LASTEXITCODE) { throw 'Mode guard tests failed' }

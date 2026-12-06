@@ -1,11 +1,21 @@
-name: Build Midex APK
+name: Build & Release Midex APK
 
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      create_release:
+        description: 'Publish GitHub Release from signed Release APK'
+        type: boolean
+        default: false
+      release_tag:
+        description: 'Release tag when create_release is enabled (e.g. v0.1.0)'
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -13,11 +23,18 @@ permissions:
 jobs:
   apk:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 30
+    outputs:
+      name: ${{ steps.apk.outputs.name }}
+      tag: ${{ steps.apk.outputs.tag }}
+      signed: ${{ steps.apk.outputs.signed }}
+      apk_file: ${{ steps.apk.outputs.apk_file }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+
+      - uses: gradle/actions/wrapper-validation@4c125117fe7c5aed11272ec4213f602f012f89f2 # v5
 
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
@@ -26,7 +43,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@4c125117fe7c5aed11272ec4213f602f012f89f2 # v5
 
-      - name: Run host regressions
+      - name: Run host display & contract regressions
         run: bash tools/test-display.sh
 
       - name: Install Android SDK packages
@@ -41,48 +58,158 @@ jobs:
           mv "$RUNNER_TEMP/android-command-line-tools/cmdline-tools" "$sdk/cmdline-tools/23.0"
           sdkmanager="$sdk/cmdline-tools/23.0/bin/sdkmanager"
           "$sdkmanager" --sdk_root="$sdk" --licenses < <(yes) > /dev/null
-          "$sdkmanager" --sdk_root="$sdk" 'platforms;android-37.0' 'build-tools;36.1.0'
+          "$sdkmanager" --sdk_root="$sdk" 'platforms;android-37.0' 'platforms;android-37.2' 'build-tools;36.1.0'
           test -f "$sdk/platforms/android-37.0/android.jar"
+          test -f "$sdk/platforms/android-37.2/android.jar"
           test -x "$sdk/build-tools/36.1.0/apksigner"
           printf 'ANDROID_HOME=%s\nANDROID_SDK_ROOT=%s\n' "$sdk" "$sdk" >> "$GITHUB_ENV"
 
-      - name: Build APK
-        env:
-          MIDEX_CI_KEYSTORE: ${{ github.ref == 'refs/heads/main' && secrets.MIDEX_CI_KEYSTORE || '' }}
-          EXTBRIDGE_KEYSTORE_PASS: ${{ github.ref == 'refs/heads/main' && secrets.MIDEX_CI_KEYSTORE_PASSWORD || '' }}
+      - name: Run Gradle unit tests & standalone LSPosed module check
         run: |
-          if [[ "$GITHUB_REF" == refs/heads/main ]]; then
-            : "${MIDEX_CI_KEYSTORE:?Missing CI signing key}" "${EXTBRIDGE_KEYSTORE_PASS:?Missing CI signing password}"
-            export EXTBRIDGE_KEYSTORE="$RUNNER_TEMP/midex-ci.p12"
-            trap 'rm -f "$EXTBRIDGE_KEYSTORE"' EXIT
-            umask 077
-            printf '%s' "$MIDEX_CI_KEYSTORE" | base64 --decode > "$EXTBRIDGE_KEYSTORE"
-            unset MIDEX_CI_KEYSTORE
-          else
-            unset EXTBRIDGE_KEYSTORE_PASS
-          fi
-          ./build_linux.sh --no-daemon --console=plain
+          ./gradlew :helper:testDebugUnitTest :refresh-unlock:assembleDebug --no-daemon --console=plain
 
-      - name: Verify and name the APK
+      - name: Build Release APK (R8)
+        id: build
+        env:
+          MIDEX_CI_KEYSTORE: ${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch') && secrets.MIDEX_CI_KEYSTORE || '' }}
+          MIDEX_KEYSTORE_PASS: ${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch') && secrets.MIDEX_CI_KEYSTORE_PASSWORD || '' }}
+        run: |
+          is_trusted_ref=false
+          if [[ "$GITHUB_REF" == refs/heads/main || "$GITHUB_REF" == refs/tags/v* || "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            is_trusted_ref=true
+          fi
+
+          if [[ "$is_trusted_ref" == "true" ]]; then
+            : "${MIDEX_CI_KEYSTORE:?Missing MIDEX_CI_KEYSTORE secret for signed release}"
+            : "${MIDEX_KEYSTORE_PASS:?Missing MIDEX_CI_KEYSTORE_PASSWORD secret for signed release}"
+            export MIDEX_KEYSTORE="$RUNNER_TEMP/midex-ci.p12"
+            trap 'rm -f "$MIDEX_KEYSTORE"' EXIT
+            umask 077
+            printf '%s' "$MIDEX_CI_KEYSTORE" | base64 --decode > "$MIDEX_KEYSTORE"
+            unset MIDEX_CI_KEYSTORE
+            ./build_linux.sh --release --no-daemon --console=plain
+            printf 'signed=true\n' >> "$GITHUB_OUTPUT"
+          else
+            unset MIDEX_KEYSTORE_PASS
+            ./build_linux.sh --release -PallowUnsignedRelease=true --no-daemon --console=plain
+            printf 'signed=false\n' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Verify APK, 16KB alignment, embedded daemon ZIP flags & checksums
         id: apk
+        env:
+          SIGNED: ${{ steps.build.outputs.signed }}
+          INPUT_TAG: ${{ inputs.release_tag }}
         run: |
           sdk="$ANDROID_HOME/build-tools/36.1.0"
-          apk=build/out/exthelper.apk
-          version=$(jq -er '.elements[0].versionName' helper/build/outputs/apk/debug/output-metadata.json)
+          if [[ "$SIGNED" == "true" ]]; then
+            apk=build/out/midex-release.apk
+          else
+            apk=build/out/midex-release-unsigned.apk
+          fi
+          test -f "$apk"
+          version=$(jq -er '.elements[0].versionName' helper/build/outputs/apk/release/output-metadata.json)
+
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            tag="${GITHUB_REF#refs/tags/}"
+          elif [[ -n "$INPUT_TAG" ]]; then
+            tag="$INPUT_TAG"
+          else
+            tag="v$version"
+          fi
+
+          if [[ "$GITHUB_REF" == refs/tags/v* || -n "$INPUT_TAG" ]]; then
+            tag_base="${tag#v}"
+            tag_base="${tag_base%%-*}"
+            if [[ "$tag_base" != "$version" ]]; then
+              echo "Release tag '$tag' (base '$tag_base') does not match versionName '$version' in helper/build.gradle.kts" >&2
+              exit 1
+            fi
+          fi
+
           badging=$("$sdk/aapt2" dump badging "$apk")
-          grep -F "package: name='com.extbridge.helper'" <<< "$badging"
+          grep -F "package: name='com.midex.app'" <<< "$badging"
           grep -F "versionName='$version'" <<< "$badging"
           grep -Fx "application-label:'Midex'" <<< "$badging"
           "$sdk/zipalign" -c -P 16 4 "$apk"
+
+          python3 - "$apk" <<'PY'
+          import io, sys, zipfile
+          with zipfile.ZipFile(sys.argv[1], 'r') as apk_zip:
+              info = apk_zip.getinfo('assets/midex.jar')
+              assert info.compress_type == zipfile.ZIP_STORED, f"assets/midex.jar must be uncompressed, got {info.compress_type}"
+              raw = apk_zip.read(info)
+              with zipfile.ZipFile(io.BytesIO(raw), 'r') as daemon_zip:
+                  for item in daemon_zip.infolist():
+                      assert (item.flag_bits & 0x0008) == 0, f"Streaming descriptor flag set on {item.filename}"
+          print("Verified uncompressed assets/midex.jar with cleared 0x0008 flags.")
+          PY
+
           mkdir -p dist
-          name="Midex-$version"
-          cp "$apk" "dist/$name.apk"
-          "$sdk/apksigner" verify --verbose --print-certs "dist/$name.apk" | tee dist/apk-signature.txt
-          (cd dist && sha256sum "$name.apk" > "$name.apk.sha256")
-          printf 'name=%s\n' "$name" >> "$GITHUB_OUTPUT"
+          if [[ "$SIGNED" == "true" ]]; then
+            apk_name="midex-${tag}.apk"
+            cp "$apk" "dist/$apk_name"
+            "$sdk/apksigner" verify --verbose --print-certs "dist/$apk_name" | tee dist/apk-signature.txt
+            grep -F "Verified using v1 scheme (JAR signing): false" dist/apk-signature.txt
+            grep -E "Verified using v(2|3) scheme \(APK Signature Scheme v(2|3)\): true" dist/apk-signature.txt
+          else
+            apk_name="midex-${tag}-unsigned.apk"
+            cp "$apk" "dist/$apk_name"
+          fi
+          (cd dist && sha256sum "$apk_name" > "${apk_name}.sha256")
+          printf 'name=Midex-%s\n' "$tag" >> "$GITHUB_OUTPUT"
+          printf 'tag=%s\n' "$tag" >> "$GITHUB_OUTPUT"
+          printf 'signed=%s\n' "$SIGNED" >> "$GITHUB_OUTPUT"
+          printf 'apk_file=%s\n' "$apk_name" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: ${{ steps.apk.outputs.name }}
           path: dist/
           if-no-files-found: error
+
+  release:
+    needs: [apk]
+    if: >-
+      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||
+      (github.event_name == 'workflow_dispatch' && inputs.create_release == true)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.apk.outputs.name }}
+          path: dist
+
+      - name: Guard against unsigned release & tag overwrite, then publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.apk.outputs.tag }}
+          SIGNED: ${{ needs.apk.outputs.signed }}
+          APK_FILE: ${{ needs.apk.outputs.apk_file }}
+        run: |
+          if [[ "$SIGNED" != "true" || "$APK_FILE" == *unsigned* ]]; then
+            echo "Refusing to publish an unsigned APK as a GitHub Release." >&2
+            exit 1
+          fi
+          test -f "dist/$APK_FILE"
+          test -f "dist/${APK_FILE}.sha256"
+          test -f "dist/apk-signature.txt"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; refusing to overwrite immutable tag." >&2
+            exit 1
+          fi
+          pre_flag=()
+          if [[ "$TAG" == *-* ]]; then
+            pre_flag=(--prerelease)
+          fi
+          gh release create "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Midex $TAG" \
+            --generate-notes \
+            "${pre_flag[@]}" \
+            "dist/$APK_FILE" \
+            "dist/${APK_FILE}.sha256" \
+            "dist/apk-signature.txt"

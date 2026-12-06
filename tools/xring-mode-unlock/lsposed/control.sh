@@ -4,7 +4,7 @@ set -eu
 ROOT=/data/local/tmp/extbridge-refresh-unlock
 STATE=$ROOT/active
 SELF=$ROOT/control.sh
-KEY=extbridge_unlock_builtin_refresh
+KEY=midex_unlock_builtin_refresh
 PROBE=/data/local/tmp/extbridge-drm-read-current
 
 fail() { echo "ERROR: $*" >&2; exit 1; }

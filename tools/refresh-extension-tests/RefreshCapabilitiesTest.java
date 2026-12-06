@@ -1,7 +1,7 @@
-import com.extbridge.helper.RefreshCapabilities;
-import com.extbridge.helper.RefreshCapabilities.Tier;
-import com.extbridge.refreshunlock.RefreshUnlockContract;
-import com.extbridge.refreshunlock.WindowDecorationContract;
+import com.midex.app.RefreshCapabilities;
+import com.midex.app.RefreshCapabilities.Tier;
+import com.midex.refreshunlock.RefreshUnlockContract;
+import com.midex.refreshunlock.WindowDecorationContract;
 
 public final class RefreshCapabilitiesTest {
     private static int checks;
@@ -69,14 +69,21 @@ public final class RefreshCapabilitiesTest {
                 || WindowDecorationContract.hasCaption("1:14:388,389", 15, 388)
                 || WindowDecorationContract.hasCaption("1:14:388,389", 14, 38))
             throw new AssertionError("Caption task membership");
-        if (!WindowDecorationContract.isDesktopTask(5, "ExtBridge-device", 5, "com.miui.calculator")
-                || WindowDecorationContract.isDesktopTask(1, "ExtBridge-device", 5, "com.miui.calculator")
+        if (!WindowDecorationContract.isDesktopTask(5, "Midex-device", 5, "com.miui.calculator")
+                || WindowDecorationContract.isDesktopTask(1, "Midex-device", 5, "com.miui.calculator")
                 || WindowDecorationContract.isDesktopTask(5, "OtherVirtualDisplay", 5, "com.miui.calculator")
-                || WindowDecorationContract.isDesktopTask(5, "ExtBridge-device", 1, "com.miui.calculator")
-                || WindowDecorationContract.isDesktopTask(5, "ExtBridge-device", 5, "com.extbridge.helper")
-                || WindowDecorationContract.isDesktopTask(5, "ExtBridge-device", 5, "com.miui.securitycenter"))
+                || WindowDecorationContract.isDesktopTask(5, "Midex-device", 1, "com.miui.calculator")
+                || WindowDecorationContract.isDesktopTask(5, "Midex-device", 5, "com.midex.app")
+                || WindowDecorationContract.isDesktopTask(5, "Midex-device", 5, "com.miui.securitycenter"))
             throw new AssertionError("Window scope guard");
-        checks += 12;
+        if (!RefreshUnlockContract.isIntegratedGateOpen(38, -1)
+                || !RefreshUnlockContract.isIntegratedGateOpen(-1, -1)
+                || !RefreshUnlockContract.isIntegratedGateOpen(38, 38)
+                || !RefreshUnlockContract.isIntegratedGateOpen(39, 38)
+                || RefreshUnlockContract.isIntegratedGateOpen(38, 39)
+                || RefreshUnlockContract.isIntegratedGateOpen(-1, 38))
+            throw new AssertionError("Integrated boot gate");
+        checks += 18;
         System.out.println("PASS: " + checks + " permission, firmware, version, boot and acknowledgement cases");
     }
 }

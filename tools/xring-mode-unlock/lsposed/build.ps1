@@ -8,11 +8,11 @@ $module = $PSScriptRoot
 $repo = (Resolve-Path (Join-Path $module '..\..\..')).Path
 $project = Split-Path $repo -Parent
 $out = Join-Path $project 'outputs\refresh-unlock-build'
-$apk = Join-Path $project 'outputs\ExtBridge-DisplayWindowExtension-0.4.0.apk'
+$apk = Join-Path $project 'outputs\Midex-DisplayWindowExtension-0.4.0.apk'
 if ($Hbr3Trial) {
     $module = Join-Path (Split-Path $module -Parent) 'hbr3-lsposed'
     $out = Join-Path $project 'outputs\hbr3-120-build'
-    $apk = Join-Path $project 'outputs\ExtBridge-HBR3-2K120-trial.apk'
+    $apk = Join-Path $project 'outputs\Midex-HBR3-2K120-trial.apk'
 }
 $toolsDir = Join-Path $Sdk 'build-tools\36.1.0'
 $android = Join-Path $Sdk 'platforms\android-37.0\android.jar'
