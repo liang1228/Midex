@@ -1,6 +1,6 @@
 id=midex_autostart
 name=Midex Plug and Play
-version=0.0.1
-versionCode=28
+version=0.1.0
+versionCode=29
 author=Midex
 description=Event-driven external desktop startup for Midex. No helper foreground service or periodic polling while unplugged.

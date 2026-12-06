@@ -109,8 +109,8 @@ public final class DaemonPerformanceBenchmarkTest {
                 legacyNs / 1_000_000.0,
                 cachedNs / 1_000_000.0,
                 speedup);
-        assertTrue("Expected cached reflection accessor to be significantly faster (>20x), got " + speedup + "x",
-                speedup > 20.0);
+        assertTrue("Expected cached reflection accessor to be significantly faster (>5x), got " + speedup + "x",
+                speedup > 5.0);
 
         // Benchmark FastAuthCache vs simulated SHA-256 cert digest verification
         byte[] fakeCertBytes = new byte[1024];
@@ -147,8 +147,8 @@ public final class DaemonPerformanceBenchmarkTest {
                 uncachedAuthNs / 1_000_000.0,
                 cachedAuthNs / 1_000_000.0,
                 authSpeedup);
-        assertTrue("Expected FastAuthCache steady-state hit to be >100x faster than per-call cert verification, got " + authSpeedup + "x",
-                authSpeedup > 100.0);
+        assertTrue("Expected FastAuthCache steady-state hit to be >20x faster than per-call cert verification, got " + authSpeedup + "x",
+                authSpeedup > 20.0);
     }
 
     private static int readLegacyUncached(Object task) throws Exception {

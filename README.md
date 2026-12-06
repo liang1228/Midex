@@ -2,7 +2,7 @@
 
 Midex 为支持 USB-C 视频输出的 Android 手机和平板提供独立的扩展桌面。外屏可以使用自己的任务栏、应用抽屉和自由窗口，手机也可以充当触摸板和键盘。项目原名 ExtBridge。
 
-[下载 Midex 0.0.1](https://github.com/liang1228/Midex/releases/tag/v0.0.1) · [GitHub Actions 构建记录](https://github.com/liang1228/Midex/actions/workflows/build-apk.yml) · [测试报告和原始数据](docs/testing/README.md)
+[下载最新版本](https://github.com/liang1228/Midex/releases/latest) · [GitHub Actions 构建记录](https://github.com/liang1228/Midex/actions/workflows/build-apk.yml) · [测试报告和原始数据](docs/testing/README.md)
 
 ## 截图
 
@@ -43,13 +43,13 @@ GitHub 构建采用 Midex 专用签名。从旧签名的 ExtBridge 安装迁移�
 
 ## 从源码构建
 
-需要 JDK 21、Android SDK Platform 37.0 和 Build Tools 36.1.0。
+需要 JDK 21、Android SDK Platform 37.0 / 37.2 和 Build Tools 36.1.0。
 
 ```bash
 bash tools/test-display.sh
 bash build_linux.sh
 ```
 
-Windows 上运行 `./build_v3.ps1`。本地输出为 `build/out/exthelper.apk`，GitHub Actions 提供按版本命名的 APK、SHA-256 文件及签名验证结果。要沿用已有本地签名，使用 `EXTBRIDGE_KEYSTORE` 和 `EXTBRIDGE_KEYSTORE_PASS`。
+Windows 上运行 `./build_v3.ps1`。本地输出为 `build/out/midex.apk`，GitHub Actions 提供按版本命名的已签名 Release APK、SHA-256 文件及签名验证结果。要沿用已有本地签名，使用 `MIDEX_KEYSTORE` 和 `MIDEX_KEYSTORE_PASS`。
 
 项目采用 [MIT 许可](LICENSE)。第三方组件及许可见 [NOTICE](helper/assets/licenses/NOTICE)。

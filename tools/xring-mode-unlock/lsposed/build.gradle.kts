@@ -21,11 +21,14 @@ android {
         sourceCompatibility = JavaVersion.VERSION_1_8
         targetCompatibility = JavaVersion.VERSION_1_8
     }
-    signingConfigs.getByName("debug") {
-        storeFile = rootProject.file(".extbridge-debug.keystore")
-        storePassword = "android"
-        keyAlias = "androiddebugkey"
-        keyPassword = "android"
+    val debugKeystore = rootProject.file(".extbridge-debug.keystore")
+    if (debugKeystore.isFile) {
+        signingConfigs.getByName("debug") {
+            storeFile = debugKeystore
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
 }
 

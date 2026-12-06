@@ -268,8 +268,8 @@ android {
         applicationId = "com.midex.app"
         minSdk = 33
         targetSdk = 36
-        versionCode = 28
-        versionName = "0.0.1"
+        versionCode = 29
+        versionName = "0.1.0"
         testInstrumentationRunner = "com.midex.tests.WindowRegression"
         ndk {
             abiFilters += "arm64-v8a"
@@ -325,11 +325,13 @@ android {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
     }
     signingConfigs {
-        getByName("debug") {
-            storeFile = signingKeystore
-            storePassword = signingPassword
-            keyAlias = resolvedSigningAlias
-            keyPassword = signingPassword
+        if (signingKeystore.isFile) {
+            getByName("debug") {
+                storeFile = signingKeystore
+                storePassword = signingPassword
+                keyAlias = resolvedSigningAlias
+                keyPassword = signingPassword
+            }
         }
         if (releaseKeystore != null) {
             create("release") {
@@ -450,7 +452,7 @@ tasks.register<Zip>("bundleAutostartModule") {
     dependsOn(dexDaemon)
     from("assets/autostart")
     from(layout.buildDirectory.file("generated/daemonAssets/midex.jar"))
-    archiveFileName.set("Midex-Autostart-0.0.1.zip")
+    archiveFileName.set("Midex-Autostart-0.1.0.zip")
     destinationDirectory.set(layout.buildDirectory.dir("outputs/module"))
 }
 
